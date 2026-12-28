@@ -6,31 +6,35 @@ We could have given the classifier more space. Instead, we first looked at what 
 
 That failure captures the question behind **life.zip**. If we have room for only a few measurements and a small set of parameters, which properties of a biological sample are worth keeping?
 
-We tried five tasks spanning bacterial chromosomes, RNA sequences, membrane proteins, live cells and tissue images. Each predictor fits in a single NumPy expression. Together, the [five files](rules/) take **111,100 bytes**. The DNA rule fits in a text message. The largest file contains a convolutional network trained to recognize tissue.
+We tried five tasks spanning bacterial chromosomes, RNA sequences, membrane proteins, live cells and tissue images. Each predictor fits in a single NumPy expression. Together, the [five files](rules/) take **196,766 bytes**. The DNA rule fits in a text message. The protein and tissue networks account for 95% of the total.
 
 ## The five experiments
 
 We started with [five programs under 8 KiB each](https://github.com/Open-SSI/life.zip/tree/29d2335/rules). Three outscored a frozen foundation model with a trained prediction head. We then relaxed the size limit for the two remaining tasks and used those same models as teachers during training.
 
-**Four rules now have higher test performance than their corresponding frozen models.** Tissue took 90,764 bytes to get there. Protein still favors ESM-2. The RNA and tissue differences are small enough that their paired intervals include zero.
+**Each rule scored better than at least one frozen foundation model. Four of five led against the strongest model we tested on their task.** Protein was the exception. The compact rule scored 0.85088 F1, ahead of ProtGPT2 (0.79206) and behind ProtBERT and all three ESM models. The RNA and tissue leads have paired intervals that include zero.
 
-| Task | Metric | Rule size | Rule | Model | Foundation model | Parameters | Weights |
+| Task | Metric | Rule size | Rule score | Model score | Foundation model | Parameters | Weights |
 |---|---|---:|---:|---:|---|---:|---:|
 | DNA | Circular error ↓ | [154 B](rules/dna.py) | **0.00248** | 0.01788 | [Nucleotide Transformer v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) | 95.52M | 382.1 MB |
 | RNA | AUROC ↑ | [1,236 B](rules/rna.py) | **0.97805** | 0.96484 | [RNA-FM](https://huggingface.co/multimolecule/rnafm) | 99.44M | 199.5 MB |
-| Protein | Residue F1 ↑ | [11,131 B](rules/protein.py) | 0.82572 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) | 649.73M | 1,300.1 MB |
+| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.88224** | [ESM-1 670M](https://github.com/facebookresearch/esm#available-models) | 669.49M | 1,339.6 MB |
+| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.87178** | [ESM-2 150M](https://huggingface.co/facebook/esm2_t30_150M_UR50D) | 147.89M | 296.1 MB |
+| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) | 649.73M | 1,300.1 MB |
+| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.85887** | [ProtBERT](https://huggingface.co/Rostlab/prot_bert) | 419.14M | 838.8 MB |
+| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | **0.85088** | 0.79206 | [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) | 774.03M | 1,548.1 MB |
 | Cell | AUROC ↑ | [7,815 B](rules/cell.py) | **0.98111** | 0.96080 | [DINOv2 ViT-B/14](https://huggingface.co/facebook/dinov2-base) | 86.58M | 173.2 MB |
 | Tissue | Accuracy ↑ | [90,764 B](rules/tissue.py) | **0.96281** | 0.96198 | [Phikon ViT-B/16](https://huggingface.co/owkin/phikon) | 86.19M | 173.2 MB |
 
-Rule size counts the entire NumPy source file. Model size includes the frozen encoder and the trained prediction head, excluding unused output heads. We report parameter counts in millions and weight storage in decimal MB at the precision used in memory. DNA weights and all prediction heads use FP32. The other four encoders use BF16. Neither size measures peak memory or inference speed.
+Rule size counts the entire NumPy source file. Model size includes the frozen encoder and the trained prediction head, excluding unused output heads. We report parameter counts in millions and weight storage in decimal MB at the precision used in memory. DNA weights and all prediction heads use FP32. All other backbones use BF16. Neither size measures peak memory or inference speed.
 
-We ran each encoder on the same evaluation examples as its rule. The tissue comparison averages the same eight views for both predictors. We froze the pretrained weights and trained a task head on the training split. For RNA, protein, cell and tissue, we compared a linear head with a network with one hidden layer of 256 units. We selected the head and training epoch on the development search split. DNA used a separate position predictor described below. These results measure transfer with frozen features. Full fine-tuning, alternative input representations and other pretrained models could change the ranking. We did not audit overlap with pretraining data.
+We ran each backbone on the same evaluation examples as its rule. The tissue comparison averages the same eight views for both predictors. We froze the pretrained weights and trained a task head on the training split. For RNA, protein, cell and tissue, we compared a linear head with a network with one hidden layer of 256 units. We selected the head and training epoch on the development search split. DNA used a separate position predictor described below. These results measure transfer with frozen features. Full fine-tuning, alternative input representations and other pretrained models could change the ranking. We did not audit overlap with pretraining data.
 
 The uncompressed UTF-8 source includes feature extraction, coefficients, thresholds, decoding and postprocessing. It excludes Python, NumPy, input data and temporary arrays. A 154-byte program can still allocate arrays as long as a chromosome.
 
 The repository contains the five final prediction rules. Training scripts and datasets are outside this release.
 
-We had seen earlier evaluation results for all five tasks when we assembled this comparison. For the second round, we selected architectures and checkpoints on development data. The protein and tissue programs learned from the corresponding foundation model on the training split. They need only NumPy at inference. The file sizes exclude training costs, including the teachers. A fresh evaluation cohort would be needed to assess the effect of repeated comparisons.
+We had seen earlier evaluation results for all five tasks when we assembled this comparison. We selected later architectures and checkpoints on development data. The protein and tissue programs learned from ESM-2 650M and Phikon, respectively. Protein also used external training sequences. They need only NumPy at inference. The file sizes exclude training costs, including the teachers. A fresh evaluation cohort would be needed to assess the effect of repeated comparisons.
 
 ## DNA | Locating the start of replication
 
@@ -64,7 +68,9 @@ Here the output is a label for every amino acid. Does that residue belong to an 
 
 We used structure-derived annotations from [PDBTM](https://pdbtm.unitmp.org/downloads) and sequences from the [Protein Data Bank](https://www.rcsb.org/). We kept related chains together when splitting the data. The evaluation covered **52,281 scored residues in 150 chains** from 92 homology groups.
 
-ESM-2 produced an embedding for each residue. We split long chains into blocks of at most 1,000 amino acids. We trained a nonlinear classifier on scored residues and fixed its decision threshold on the development search split. It reached **0.87159 F1**, a gap of 4.59 F1 points over our updated rule.
+We split chains into blocks of at most 1,000 amino acids. Each frozen model supplied final-layer features for the same residues. We trained the heads on 766 chains and chose each head, epoch and F1 threshold on the same 64 development chains. ESM-1 (`esm1_t34_670M_UR50S`) led at **0.88224 F1**.
+
+We added ESM-1, the smaller ESM-2, ProtBERT and finally ProtGPT2 after seeing the original ESM-2 result. We kept the same exported rule for all five comparisons. ProtGPT2 reads left to right and can group several amino acids into one token. We assigned its final token representation to every residue in that token. This gives the head less context and prevents it from placing a boundary inside a token.
 
 A separate reference used gradient-boosted trees to combine the identities of seven neighboring residues with amino acid frequencies in windows of 9, 19 and 35 residues. It reached **0.78645 F1** pooled over scored residues.
 
@@ -77,7 +83,11 @@ DDDDDDDDDDLLLLLLLLLLLLLLLLLLLLDDDDDDDDDD
 ...........HHHHHHHHHHHHHHHHHH...........
 ```
 
-The [11,131-byte rule](rules/protein.py) learns an embedding for each amino acid and combines neighboring positions through six residual convolutional layers. We trained it with both the residue labels and soft predictions from ESM-2’s classification head. We then quantized its weights and ran the exported NumPy expression on every evaluation chain. F1 rose from **0.80330 to 0.82572**. That closed about a third of the gap to ESM-2.
+The [11,131-byte network](https://github.com/Open-SSI/life.zip/blob/c8db73d/rules/protein.py) combined six convolutional layers with supervision from ESM-2. It reached **0.82572 F1**.
+
+For the [96,797-byte version](rules/protein.py), we trained on 45,526 additional sequences with transmembrane annotations from [UniProtKB/Swiss-Prot](https://www.uniprot.org/uniprotkb?query=reviewed%3Atrue%20AND%20ft_transmem%3A%2A) release 2026_04. We excluded matching accessions, identical sequences and close matches to benchmark chains. We screened for at least 30% identity over 80% of both sequences and for local matches of at least 35% identity across 60 or more residues at an E-value of 0.001 or lower.
+
+The network learned from those annotations and predictions from classifiers trained on ESM-2 features. We then adapted it to the PDBTM training chains. Ten dilated convolutional layers and two self-attention blocks let distant residues influence each prediction. The quantized NumPy program needs only the sequence at inference. It reached **0.85088 F1**, up 2.52 points from the 11,131-byte network. Even the 206-byte rule scored above ProtGPT2, although the paired 95% interval for that earlier difference included zero. Both the training data and the architecture changed.
 
 ## Cell | Predicting division one frame ahead
 
@@ -117,17 +127,21 @@ The [new classifier](rules/tissue.py) averages each 2 × 2 block of pixels and a
 
 ## What the byte count tells us
 
-The five programs answer different questions about compression. DNA shows how far a hand-written statistic can go with very little training data. Tissue shows how much of a pretrained model’s behavior a smaller network can retain after learning from it. Protein shows the limits of that strategy in our experiments. Even with the teacher’s predictions available during training, a local sequence model still missed information that ESM-2 could use.
+The DNA rule fits in 154 bytes because one running sum and a local correction capture much of the signal on two chromosomes. The tissue network learned enough from Phikon to finish six patches ahead on 7,180 images. Protein shows why the choice of reference matters. The same 96,797 bytes produce a different conclusion depending on which pretrained model supplies the features. The byte count describes what we ship. It says little about how much data or computation went into learning it.
 
 <details>
 <summary>How uncertain are the differences?</summary>
 
-We subtracted the frozen encoder score from the compact rule score and resampled the same groups for both predictors 2,000 times. Positive differences favor the compact rule.
+We subtracted the frozen model score from the compact rule score and resampled the same groups for both predictors 2,000 times. Positive differences favor the compact rule.
 
 | Task | Resampling unit | Difference | 95% interval |
 |---|---|---:|---:|
 | RNA | Family or source-gene group | +0.01320 | [−0.00158, 0.02913] |
-| Protein | Homology cluster | −0.04588 | [−0.06019, −0.03187] |
+| Protein vs. ESM-1 670M | Homology cluster | −0.03135 | [−0.04673, −0.02020] |
+| Protein vs. ESM-2 150M | Homology cluster | −0.02090 | [−0.03092, −0.01341] |
+| Protein vs. ESM-2 650M | Homology cluster | −0.02071 | [−0.03421, −0.00973] |
+| Protein vs. ProtBERT | Homology cluster | −0.00799 | [−0.02017, 0.00047] |
+| Protein vs. ProtGPT2 | Homology cluster | +0.05882 | [0.04636, 0.07028] |
 | Cell | Lineage root | +0.02031 | [0.00740, 0.03392] |
 | Tissue | Image similarity cluster | +0.00084 | [−0.00460, 0.00599] |
 
