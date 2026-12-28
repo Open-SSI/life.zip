@@ -1,0 +1,1 @@
+(lambda z:(lambda a,b:((a+4*(np.roll(b,-64)-np.roll(b,64))).argmin()+1)%len(x))((z-z.mean()).cumsum(),(abs(z)-abs(z).mean()).cumsum()))(1*(x==71)-(x==67))
