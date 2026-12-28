@@ -14,17 +14,19 @@ We started with [five programs under 8 KiB each](https://github.com/Open-SSI/lif
 
 **Four rules now have higher test performance than their corresponding frozen models.** Tissue took 90,764 bytes to get there. Protein still favors ESM-2. The RNA and tissue differences are small enough that their paired intervals include zero.
 
-| Task | Metric | Rule bytes | Rule | Frozen encoder + trained head | Encoder |
-|---|---|---:|---:|---:|---|
-| DNA | Circular error ↓ | [154](rules/dna.py) | **0.00248** | 0.01788 | [Nucleotide Transformer v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) |
-| RNA | AUROC ↑ | [1,236](rules/rna.py) | **0.97805** | 0.96484 | [RNA-FM](https://huggingface.co/multimolecule/rnafm) |
-| Protein | Residue F1 ↑ | [11,131](rules/protein.py) | 0.82572 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) |
-| Cell | AUROC ↑ | [7,815](rules/cell.py) | **0.98111** | 0.96080 | [DINOv2 ViT-B/14](https://huggingface.co/facebook/dinov2-base) |
-| Tissue | Accuracy ↑ | [90,764](rules/tissue.py) | **0.96281** | 0.96198 | [Phikon ViT-B/16](https://huggingface.co/owkin/phikon) |
+| Task | Metric | Rule size | Rule | Model | Foundation model | Parameters | Weights |
+|---|---|---:|---:|---:|---|---:|---:|
+| DNA | Circular error ↓ | [154 B](rules/dna.py) | **0.00248** | 0.01788 | [Nucleotide Transformer v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) | 95.52M | 382.1 MB |
+| RNA | AUROC ↑ | [1,236 B](rules/rna.py) | **0.97805** | 0.96484 | [RNA-FM](https://huggingface.co/multimolecule/rnafm) | 99.44M | 199.5 MB |
+| Protein | Residue F1 ↑ | [11,131 B](rules/protein.py) | 0.82572 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) | 649.73M | 1,300.1 MB |
+| Cell | AUROC ↑ | [7,815 B](rules/cell.py) | **0.98111** | 0.96080 | [DINOv2 ViT-B/14](https://huggingface.co/facebook/dinov2-base) | 86.58M | 173.2 MB |
+| Tissue | Accuracy ↑ | [90,764 B](rules/tissue.py) | **0.96281** | 0.96198 | [Phikon ViT-B/16](https://huggingface.co/owkin/phikon) | 86.19M | 173.2 MB |
+
+Rule size counts the entire NumPy source file. Model size includes the frozen encoder and the trained prediction head, excluding unused output heads. We report parameter counts in millions and weight storage in decimal MB at the precision used in memory. DNA weights and all prediction heads use FP32. The other four encoders use BF16. Neither size measures peak memory or inference speed.
 
 We ran each encoder on the same evaluation examples as its rule. The tissue comparison averages the same eight views for both predictors. We froze the pretrained weights and trained a task head on the training split. For RNA, protein, cell and tissue, we compared a linear head with a network with one hidden layer of 256 units. We selected the head and training epoch on the development search split. DNA used a separate position predictor described below. These results measure transfer with frozen features. Full fine-tuning, alternative input representations and other pretrained models could change the ranking. We did not audit overlap with pretraining data.
 
-We counted the uncompressed UTF-8 source, including feature extraction, coefficients, thresholds, decoding and postprocessing. Python, NumPy, input data and temporary arrays are outside that count. A 154-byte program can still allocate arrays as long as a chromosome.
+The uncompressed UTF-8 source includes feature extraction, coefficients, thresholds, decoding and postprocessing. It excludes Python, NumPy, input data and temporary arrays. A 154-byte program can still allocate arrays as long as a chromosome.
 
 The repository contains the five final prediction rules. Training scripts and datasets are outside this release.
 
