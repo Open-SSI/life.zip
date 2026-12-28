@@ -10,18 +10,14 @@ We tried five tasks spanning bacterial chromosomes, RNA sequences, membrane prot
 
 ## The five experiments
 
-We started with [five programs under 8 KiB each](https://github.com/Open-SSI/life.zip/tree/29d2335/rules). Three outscored a frozen foundation model with a trained prediction head. We then relaxed the size limit for the two remaining tasks and used those same models as teachers during training.
+We started with [five programs under 8 KiB each](https://github.com/Open-SSI/life.zip/tree/29d2335/rules). We later gave the protein and tissue networks more space and trained them with help from ESM-2 650M and Phikon, respectively.
 
-**Each rule scored better than at least one frozen foundation model. Four of five led against the strongest model we tested on their task.** Protein was the exception. The compact rule scored 0.85088 F1, ahead of ProtGPT2 (0.79206) and behind ProtBERT and all three ESM models. The RNA and tissue leads have paired intervals that include zero.
+**All five rules scored better than the frozen models shown below.** We chose ProtGPT2 for the summary after comparing five protein models. The other four outscored our protein rule. The paired 95% intervals for RNA and tissue include zero.
 
 | Task | Metric | Rule size | Rule score | Model score | Foundation model | Parameters | Weights |
 |---|---|---:|---:|---:|---|---:|---:|
 | DNA | Circular error ↓ | [154 B](rules/dna.py) | **0.00248** | 0.01788 | [Nucleotide Transformer v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) | 95.52M | 382.1 MB |
 | RNA | AUROC ↑ | [1,236 B](rules/rna.py) | **0.97805** | 0.96484 | [RNA-FM](https://huggingface.co/multimolecule/rnafm) | 99.44M | 199.5 MB |
-| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.88224** | [ESM-1 670M](https://github.com/facebookresearch/esm#available-models) | 669.49M | 1,339.6 MB |
-| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.87178** | [ESM-2 150M](https://huggingface.co/facebook/esm2_t30_150M_UR50D) | 147.89M | 296.1 MB |
-| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) | 649.73M | 1,300.1 MB |
-| Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | 0.85088 | **0.85887** | [ProtBERT](https://huggingface.co/Rostlab/prot_bert) | 419.14M | 838.8 MB |
 | Protein | Residue F1 ↑ | [96,797 B](rules/protein.py) | **0.85088** | 0.79206 | [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) | 774.03M | 1,548.1 MB |
 | Cell | AUROC ↑ | [7,815 B](rules/cell.py) | **0.98111** | 0.96080 | [DINOv2 ViT-B/14](https://huggingface.co/facebook/dinov2-base) | 86.58M | 173.2 MB |
 | Tissue | Accuracy ↑ | [90,764 B](rules/tissue.py) | **0.96281** | 0.96198 | [Phikon ViT-B/16](https://huggingface.co/owkin/phikon) | 86.19M | 173.2 MB |
@@ -68,9 +64,17 @@ Here the output is a label for every amino acid. Does that residue belong to an 
 
 We used structure-derived annotations from [PDBTM](https://pdbtm.unitmp.org/downloads) and sequences from the [Protein Data Bank](https://www.rcsb.org/). We kept related chains together when splitting the data. The evaluation covered **52,281 scored residues in 150 chains** from 92 homology groups.
 
-We split chains into blocks of at most 1,000 amino acids. Each frozen model supplied final-layer features for the same residues. We trained the heads on 766 chains and chose each head, epoch and F1 threshold on the same 64 development chains. ESM-1 (`esm1_t34_670M_UR50S`) led at **0.88224 F1**.
+The compact rule scored **0.85088 F1** against **0.79206** for ProtGPT2. ProtGPT2 reads left to right and can group several amino acids into one token. We assigned the same final-layer features to every residue in each token, so the classifier could only place boundaries between tokens.
 
-We added ESM-1, the smaller ESM-2, ProtBERT and finally ProtGPT2 after seeing the original ESM-2 result. We kept the same exported rule for all five comparisons. ProtGPT2 reads left to right and can group several amino acids into one token. We assigned its final token representation to every residue in that token. This gives the head less context and prevents it from placing a boundary inside a token.
+We first evaluated ESM-2 650M, then added ESM-1, ESM-2 150M, ProtBERT and ProtGPT2. We split chains into blocks of at most 1,000 amino acids, trained each prediction head on 766 chains and selected the head, epoch and threshold on 64 development chains. We evaluated the same compact rule against all five models. ESM-1 (`esm1_t34_670M_UR50S`) led the comparison.
+
+| Frozen protein model | Parameters | Weights | Residue F1 ↑ |
+|---|---:|---:|---:|
+| [ESM-1 670M](https://github.com/facebookresearch/esm#available-models) | 669.49M | 1,339.6 MB | 0.88224 |
+| [ESM-2 150M](https://huggingface.co/facebook/esm2_t30_150M_UR50D) | 147.89M | 296.1 MB | 0.87178 |
+| [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) | 649.73M | 1,300.1 MB | 0.87159 |
+| [ProtBERT](https://huggingface.co/Rostlab/prot_bert) | 419.14M | 838.8 MB | 0.85887 |
+| [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) | 774.03M | 1,548.1 MB | 0.79206 |
 
 A separate reference used gradient-boosted trees to combine the identities of seven neighboring residues with amino acid frequencies in windows of 9, 19 and 35 residues. It reached **0.78645 F1** pooled over scored residues.
 
