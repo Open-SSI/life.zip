@@ -6,27 +6,29 @@ We could have given the classifier more space. Instead, we first looked at what 
 
 That failure captures the question behind **life.zip**. If we have room for only a few measurements and a small set of parameters, which properties of a biological sample are worth keeping?
 
-We tried five tasks spanning bacterial chromosomes, RNA sequences, membrane proteins, live cells and tissue images. Each predictor fits in a single NumPy expression. Together, the [five files](rules/) take **17,279 bytes**, or 16.87 KiB. Two are short enough to work through by hand. The largest contains a trained neural network.
+We tried five tasks spanning bacterial chromosomes, RNA sequences, membrane proteins, live cells and tissue images. Each predictor fits in a single NumPy expression. Together, the [five files](rules/) take **111,100 bytes**. The DNA rule fits in a text message. The largest file contains a convolutional network trained to recognize tissue.
 
 ## The five experiments
 
-How often can a few kilobytes beat a pretrained encoder with millions of parameters? **On three of these five tasks, the compact rule had the better test score.** On tissue images, Phikon classified 597 more patches correctly. The RNA comparison was close enough that the ordering could plausibly reverse under resampling.
+We started with [five programs under 8 KiB each](https://github.com/Open-SSI/life.zip/tree/29d2335/rules). Three outscored a frozen foundation model with a trained prediction head. We then relaxed the size limit for the two remaining tasks and used those same models as teachers during training.
+
+**Four rules now have higher test performance than their corresponding frozen models.** Tissue took 90,764 bytes to get there. Protein still favors ESM-2. The RNA and tissue differences are small enough that their paired intervals include zero.
 
 | Task | Metric | Rule bytes | Rule | Frozen encoder + trained head | Encoder |
 |---|---|---:|---:|---:|---|
 | DNA | Circular error ↓ | [154](rules/dna.py) | **0.00248** | 0.01788 | [Nucleotide Transformer v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) |
 | RNA | AUROC ↑ | [1,236](rules/rna.py) | **0.97805** | 0.96484 | [RNA-FM](https://huggingface.co/multimolecule/rnafm) |
-| Protein | Residue F1 ↑ | [206](rules/protein.py) | 0.80330 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) |
+| Protein | Residue F1 ↑ | [11,131](rules/protein.py) | 0.82572 | **0.87159** | [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) |
 | Cell | AUROC ↑ | [7,815](rules/cell.py) | **0.98111** | 0.96080 | [DINOv2 ViT-B/14](https://huggingface.co/facebook/dinov2-base) |
-| Tissue | Accuracy ↑ | [7,868](rules/tissue.py) | 0.87284 | **0.95599** | [Phikon ViT-B/16](https://huggingface.co/owkin/phikon) |
+| Tissue | Accuracy ↑ | [90,764](rules/tissue.py) | **0.96281** | 0.96198 | [Phikon ViT-B/16](https://huggingface.co/owkin/phikon) |
 
-We ran each encoder on the same evaluation examples as its rule. We froze the pretrained weights and trained a task head on the training split. For RNA, protein, cell and tissue, we compared a linear head with a network with one hidden layer of 256 units. We selected the head and training epoch on the development search split. DNA used a separate position predictor described below. These results measure transfer with frozen features. Full fine-tuning, alternative input representations and other pretrained models could change the ranking. We did not audit overlap with pretraining data.
+We ran each encoder on the same evaluation examples as its rule. The tissue comparison averages the same eight views for both predictors. We froze the pretrained weights and trained a task head on the training split. For RNA, protein, cell and tissue, we compared a linear head with a network with one hidden layer of 256 units. We selected the head and training epoch on the development search split. DNA used a separate position predictor described below. These results measure transfer with frozen features. Full fine-tuning, alternative input representations and other pretrained models could change the ranking. We did not audit overlap with pretraining data.
 
 We counted the uncompressed UTF-8 source, including feature extraction, coefficients, thresholds, decoding and postprocessing. Python, NumPy, input data and temporary arrays are outside that count. A 154-byte program can still allocate arrays as long as a chromosome.
 
 The repository contains the five final prediction rules. Training scripts and datasets are outside this release.
 
-We expanded the original size limits after the first experiments. Only the protein rule was unchanged from the original blind evaluation. We had already seen evaluation results when we revised the other four rules. These comparisons show what we achieved on these datasets. A fresh cohort would be needed to estimate how well the revisions transfer.
+We had seen earlier evaluation results for all five tasks when we assembled this comparison. For the second round, we selected architectures and checkpoints on development data. The protein and tissue programs learned from the corresponding foundation model on the training split. They need only NumPy at inference. The file sizes exclude training costs, including the teachers. A fresh evaluation cohort would be needed to assess the effect of repeated comparisons.
 
 ## DNA | Locating the start of replication
 
@@ -60,20 +62,20 @@ Here the output is a label for every amino acid. Does that residue belong to an 
 
 We used structure-derived annotations from [PDBTM](https://pdbtm.unitmp.org/downloads) and sequences from the [Protein Data Bank](https://www.rcsb.org/). We kept related chains together when splitting the data. The evaluation covered **52,281 scored residues in 150 chains** from 92 homology groups.
 
-ESM-2 produced an embedding for each residue. We split long chains into blocks of at most 1,000 amino acids. We trained a nonlinear classifier on scored residues and fixed its decision threshold on the development search split. It reached **0.87159 F1**, a gap of 6.83 F1 points over the short rule.
+ESM-2 produced an embedding for each residue. We split long chains into blocks of at most 1,000 amino acids. We trained a nonlinear classifier on scored residues and fixed its decision threshold on the development search split. It reached **0.87159 F1**, a gap of 4.59 F1 points over our updated rule.
 
 A separate reference used gradient-boosted trees to combine the identities of seven neighboring residues with amino acid frequencies in windows of 9, 19 and 35 residues. It reached **0.78645 F1** pooled over scored residues.
 
-The [206-byte rule](rules/protein.py) assigns an integer to each amino acid and sums the scores over 15 residues. A position passes the next step if at least five of eleven nearby windows clear the threshold. The final step extends each predicted region by one residue on either side. This reached **0.80330 F1**.
+The [original 206-byte rule](https://github.com/Open-SSI/life.zip/blob/29d2335/rules/protein.py) assigns an integer to each amino acid and sums the scores over 15 residues. A position passes the next step if at least five of eleven nearby windows clear the threshold. The final step extends each predicted region by one residue on either side. This reached **0.80330 F1**.
 
-For a simple illustration, put 20 leucines between two runs of aspartate. The rule marks the middle 18 residues. Here `H` denotes a predicted membrane helix.
+To illustrate the original rule, put 20 leucines between two runs of aspartate. The original rule marks the middle 18 residues. Here `H` denotes a predicted membrane helix.
 
 ```text
 DDDDDDDDDDLLLLLLLLLLLLLLLLLLLLDDDDDDDDDD
 ...........HHHHHHHHHHHHHHHHHH...........
 ```
 
-That example makes the smoothing visible. Real boundaries are harder. On the evaluation chains, the rule missed 2,860 membrane residues and labeled 3,807 other residues as membrane spanning.
+The [11,131-byte rule](rules/protein.py) learns an embedding for each amino acid and combines neighboring positions through six residual convolutional layers. We trained it with both the residue labels and soft predictions from ESM-2’s classification head. We then quantized its weights and ran the exported NumPy expression on every evaluation chain. F1 rose from **0.80330 to 0.82572**. That closed about a third of the gap to ESM-2.
 
 ## Cell | Predicting division one frame ahead
 
@@ -91,7 +93,7 @@ On the development selection split, the baseline led 0.99246 to 0.99218. On movi
 
 The task is to assign a 224 × 224 color image of stained tissue to one of nine classes, including fat, muscle, tumor epithelium and empty background. We used the normalized images released by [Kather and colleagues](https://doi.org/10.5281/zenodo.1214456). Development used **NCT-CRC-HE-100K**. External evaluation used **CRC-VAL-HE-7K**, with 7,180 patches from 50 other patients.
 
-Phikon was pretrained on histopathology images. We combined its class token with the mean patch embedding and trained a nonlinear classifier. It got **6,864 of 7,180 patches** right. The compact rule got 6,267 right. Both used the same RGB patches.
+Phikon was pretrained on histopathology images. We combined its class token with the mean patch embedding and trained a nonlinear classifier. With a single view it got **6,864 of 7,180 patches** right (95.60%). The earlier 7,868-byte rule got 6,267 right. Both used the same RGB patches.
 
 A separate reference combined color histograms, local binary patterns and histograms of oriented gradients in a gradient-boosted classifier. It scored **86.52% accuracy**. Our first rule relied heavily on absolute color and sampled edges at a single distance.
 
@@ -102,17 +104,18 @@ The brightness measurement in the opening was the fraction of pixels with a gree
 | Color statistics and single-scale edges | 999 | 64.05% |
 | Multiscale differences and a small neural network | 1,014 | 72.06% |
 | Train with color and contrast variation | 1,020 | 80.89% |
-| Add local patterns, color histograms and a wider network | 7,868 | **87.28%** |
+| Add local patterns, color histograms and a wider network | 7,868 | 87.28% |
+| Distill Phikon into a convolutional network | 90,764 | **96.28%** |
 
-The middle two programs differ in size by just six bytes. Most of the change happened during training. The runs also used different random seeds, so the 8.83 percentage point gain cannot be attributed to augmentation alone.
+The 1,014-byte and 1,020-byte programs differ in size by just six bytes. Most of the change happened during training. The runs also used different random seeds, so the 8.83 percentage point gain cannot be attributed to augmentation alone.
 
-The [final classifier](rules/tissue.py) compares sampled pixels with eight neighbors at four distances and feeds 95 features into a network with 64 hidden units. Of 1,338 fat patches, it labeled **one** as background, down from 611. It still missed 244 fat patches overall, including 106 it called smooth muscle. The distinction between fat and muscle remained harder.
+The [7,868-byte classifier](https://github.com/Open-SSI/life.zip/blob/29d2335/rules/tissue.py) compares sampled pixels with eight neighbors at four distances and feeds 95 features into a network with 64 hidden units. Of 1,338 fat patches, it labeled **one** as background, down from 611. It still missed 244 fat patches overall, including 106 it called smooth muscle. The distinction between fat and muscle remained harder.
+
+The [new classifier](rules/tissue.py) averages each 2 × 2 block of pixels and applies ten convolutional layers to the resulting 112 × 112 image. During training it learned the tissue labels, the class probabilities and the hidden features of Phikon’s prediction head. At inference it averages scores across eight rotations and reflections. We checked the exported NumPy program on all 7,180 patches. An earlier 228,377-byte network got 6,905 patches right. After seeing that result, we tried narrower networks. The 90,764-byte version classified **6,913 patches correctly**. We also reran Phikon with the same eight views. It got **6,907** right, so the six-patch lead in the main table is a practical tie.
 
 ## What the byte count tells us
 
-DNA and Protein together take 360 bytes. A reader can trace either prediction from the input to the answer. Cell and Tissue account for 91% of the collection, and much of that space holds learned numbers. A short file can describe a simple idea, or it can store a surprisingly complicated model.
-
-The task matters as much as the byte count. A cumulative sum can follow a compositional trend around a chromosome. Predicting membrane boundaries from sequence and recognizing tissue types across cohorts left much larger gaps for the compact rules. On the cell movie, even a conventional tree model matched the compact rule closely and outscored the frozen vision model. A win over one encoder says little about the best achievable score on a task.
+The five programs answer different questions about compression. DNA shows how far a hand-written statistic can go with very little training data. Tissue shows how much of a pretrained model’s behavior a smaller network can retain after learning from it. Protein shows the limits of that strategy in our experiments. Even with the teacher’s predictions available during training, a local sequence model still missed information that ESM-2 could use.
 
 <details>
 <summary>How uncertain are the differences?</summary>
@@ -122,9 +125,9 @@ We subtracted the frozen encoder score from the compact rule score and resampled
 | Task | Resampling unit | Difference | 95% interval |
 |---|---|---:|---:|
 | RNA | Family or source-gene group | +0.01320 | [−0.00158, 0.02913] |
-| Protein | Homology cluster | −0.06829 | [−0.08126, −0.05155] |
+| Protein | Homology cluster | −0.04588 | [−0.06019, −0.03187] |
 | Cell | Lineage root | +0.02031 | [0.00740, 0.03392] |
-| Tissue | Image similarity cluster | −0.08315 | [−0.09178, −0.07493] |
+| Tissue | Image similarity cluster | +0.00084 | [−0.00460, 0.00599] |
 
 DNA errors were 0.00132 and 0.00364 in the two genera. We did not bootstrap two observations. All intervals condition on the fitted rules and the available samples. They cannot account for repeated evaluation, variation across movies or patient-level variation across sites.
 
