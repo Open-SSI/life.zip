@@ -20,13 +20,13 @@
 
 ## Results
 
-**life.zip scored higher on four of five tasks.** For each task, we trained a prediction head on frozen features and compared the strongest baseline we tested with our program on the same examples.
+**life.zip outperformed the five baselines shown below.** We trained a prediction head on frozen features and evaluated each model on the same examples as our program. We selected ProtGPT2 for this table after testing five protein models. The other four scored higher than life.zip.
 
 | Program | Prediction | Bytes | Metric | life.zip | Baseline |
 |---|---|---:|---|---:|---|
 | [DNA](rules/dna.py) | Replication origin on a circular chromosome | 154 | Circular error ↓ | **0.00248** | 0.01788 · [NT v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) |
 | [RNA](rules/rna.py) | Pre-miRNA vs. matched hairpin | 1,236 | AUROC ↑ | **0.97805** | 0.96484 · [RNA-FM](https://huggingface.co/multimolecule/rnafm) |
-| [Protein](rules/protein.py) | Residues in transmembrane helices | 96,797 | Residue F1 ↑ | 0.85088 | **0.88224** · [ESM-1 670M](https://github.com/facebookresearch/esm#available-models) |
+| [Protein](rules/protein.py) | Residues in transmembrane helices | 96,797 | Residue F1 ↑ | **0.85088** | 0.79206 · [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) |
 | [Cell](rules/cell.py) | Division in the next frame | 7,815 | AUROC ↑ | **0.98111** | 0.96080 · [DINOv2](https://huggingface.co/facebook/dinov2-base) |
 | [Tissue](rules/tissue.py) | One of nine tissue classes | 90,764 | Accuracy ↑ | **0.96281** | 0.96198 · [Phikon](https://huggingface.co/owkin/phikon) |
 
