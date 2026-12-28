@@ -24,11 +24,13 @@
 
 | Program | Prediction | Bytes | Metric | life.zip | Baseline |
 |---|---|---:|---|---:|---|
-| [DNA](rules/dna.py) | Replication origin on a circular chromosome | 154 | Circular error ↓ | **0.00248** | 0.01788 · [NT v2 100M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) |
-| [RNA](rules/rna.py) | Pre-miRNA vs. matched hairpin | 1,236 | AUROC ↑ | **0.97805** | 0.96484 · [RNA-FM](https://huggingface.co/multimolecule/rnafm) |
-| [Protein](rules/protein.py) | Residues in transmembrane helices | 96,797 | Residue F1 ↑ | **0.85088** | 0.79206 · [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) |
-| [Cell](rules/cell.py) | Division in the next frame | 7,815 | AUROC ↑ | **0.98111** | 0.96080 · [DINOv2](https://huggingface.co/facebook/dinov2-base) |
-| [Tissue](rules/tissue.py) | One of nine tissue classes | 90,764 | Accuracy ↑ | **0.96281** | 0.96198 · [Phikon](https://huggingface.co/owkin/phikon) |
+| [DNA](rules/dna.py) | Replication origin on a circular chromosome | 154 | Circular error ↓ | **0.00248** | 0.01788 · [NT v2](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-100m-multi-species) (95.52M) |
+| [RNA](rules/rna.py) | Pre-miRNA vs. matched hairpin | 1,236 | AUROC ↑ | **0.97805** | 0.96484 · [RNA-FM](https://huggingface.co/multimolecule/rnafm) (99.11M) |
+| [Protein](rules/protein.py) | Residues in transmembrane helices | 96,797 | Residue F1 ↑ | **0.85088** | 0.79206 · [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) (774.03M) |
+| [Cell](rules/cell.py) | Division in the next frame | 7,815 | AUROC ↑ | **0.98111** | 0.96080 · [DINOv2](https://huggingface.co/facebook/dinov2-base) (86.58M) |
+| [Tissue](rules/tissue.py) | One of nine tissue classes | 90,764 | Accuracy ↑ | **0.96281** | 0.96198 · [Phikon](https://huggingface.co/owkin/phikon) (85.80M) |
+
+Numbers in parentheses count frozen backbone parameters in millions, excluding prediction heads.
 
 The DNA test covered two genomes. For RNA and tissue, the 95% confidence intervals for the differences include zero. We reused evaluation sets across revisions.
 
@@ -39,12 +41,12 @@ The DNA test covered two genomes. For RNA and tissue, the 95% confidence interva
 
 | Model | Residue F1 ↑ |
 |---|---:|
-| [ESM-1 670M](https://github.com/facebookresearch/esm#available-models) | 0.88224 |
-| [ESM-2 150M](https://huggingface.co/facebook/esm2_t30_150M_UR50D) | 0.87178 |
-| [ESM-2 650M](https://huggingface.co/facebook/esm2_t33_650M_UR50D) | 0.87159 |
-| [ProtBERT](https://huggingface.co/Rostlab/prot_bert) | 0.85887 |
+| [ESM-1](https://github.com/facebookresearch/esm#available-models) (669.16M) | 0.88224 |
+| [ESM-2](https://huggingface.co/facebook/esm2_t30_150M_UR50D) (147.73M) | 0.87178 |
+| [ESM-2](https://huggingface.co/facebook/esm2_t33_650M_UR50D) (649.40M) | 0.87159 |
+| [ProtBERT](https://huggingface.co/Rostlab/prot_bert) (418.88M) | 0.85887 |
 | **life.zip** | **0.85088** |
-| [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) | 0.79206 |
+| [ProtGPT2](https://huggingface.co/nferruz/ProtGPT2) (774.03M) | 0.79206 |
 
 </details>
 
