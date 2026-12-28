@@ -1,20 +1,26 @@
 <h1 align="center">life.zip</h1>
 
 <p align="center">
-  <strong>How many bytes does biology need?</strong><br>
-  From DNA to tissue, five predictors fit in <strong>196,766 bytes</strong>.<br>
-  Each is a single NumPy expression, weights included.
+  <strong>How much code does it take to beat a neural network?</strong>
+  <strong>life.zip</strong> asks this question at five scales of biology, from DNA to tissue.
+  We write each predictor as a single NumPy expression and count every byte, including the weights.
 </p>
 
 <p align="center">
-  <a href="rules/">Programs</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="https://github.com/Open-SSI/life.zip/blob/aefa900/README.md">Full study notes</a>
+  When a short program can match a large model, reading the code can reveal <strong>which features matter</strong>.
+  Our <strong>154-byte</strong> DNA program estimates where replication begins by tracking just two letters, G and C.
+  All five programs together fit in <strong>196,766 bytes</strong>.
+</p>
+
+<p align="center">
+  <a href="rules/"><img src="https://img.shields.io/badge/💻_Programs-1F9BBA?style=for-the-badge&logoColor=white" alt="Programs"></a>
+  <img src="https://img.shields.io/badge/🌐_Project_Page-Coming_Soon-6C63E3?style=for-the-badge&logoColor=white" alt="Project page coming soon">
+  <a href="https://open-ssi.org"><img src="https://img.shields.io/badge/🔭_Open--SSI-0F766E?style=for-the-badge&logoColor=white" alt="Open-SSI"></a>
 </p>
 
 ## Results
 
-**life.zip scored higher on four of five tasks.** We report the strongest frozen baseline per task. Each had a trained prediction head and saw the same test examples as the program.
+**life.zip scored higher on four of five tasks.** For each task, we trained a prediction head on frozen features and compared the strongest baseline we tested with our program on the same examples.
 
 | Program | Prediction | Bytes | Metric | life.zip | Baseline |
 |---|---|---:|---|---:|---|
@@ -26,7 +32,7 @@
 
 The DNA test covered two genomes. For RNA and tissue, the 95% confidence intervals for the differences include zero. We reused evaluation sets across revisions.
 
-**Size** counts the entire source file, including feature extraction, weights and postprocessing. It excludes Python, NumPy and training costs. The protein and tissue programs are neural networks distilled from ESM-2 and Phikon, respectively. Protein training also used 45,526 extra Swiss-Prot sequences.
+**Size** counts the entire source file, including feature extraction, weights and postprocessing. It excludes Python, NumPy and training costs. The protein and tissue programs are themselves small neural networks distilled from ESM-2 and Phikon. Protein training also used 45,526 extra Swiss-Prot sequences. [Full study notes](https://github.com/Open-SSI/life.zip/blob/aefa900/README.md)
 
 <details>
 <summary>All five protein baselines on 52,281 residues across 150 chains</summary>
